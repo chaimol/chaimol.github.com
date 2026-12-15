@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>启动子提取器 · FASTA + GFF3/GTF</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #f4f7fc;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px -12px rgba(0, 20, 40, 0.25);
+            padding: 32px 36px;
+            max-width: 880px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            color: #0b2b4b;
+            margin-top: 0;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .subhead {
+            color: #3a5670;
+            font-size: 0.98rem;
+            margin-bottom: 28px;
+            border-left: 4px solid #2d7a9b;
+            padding-left: 16px;
+        }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+        .file-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            align-items: flex-end;
+        }
+        .file-box {
+            flex: 1 1 220px;
+            min-width: 200px;
+        }
+        label {
+            display: block;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: #1f3b58;
+            margin-bottom: 8px;
+        }
+        label i {
+            font-style: normal;
+            color: #a0b8cc;
+            font-weight: 400;
+            margin-left: 6px;
+            font-size: 0.8rem;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 12px 14px;
+            background: #f9fcff;
+            border: 1.5px solid #cbdae7;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            color: #1d2f40;
+            cursor: pointer;
+        }
+        input[type="file"]:hover {
+            border-color: #3d8bb3;
+            background: #f2f9ff;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #cbdae7;
+            border-radius: 16px;
+            font-size: 1rem;
+            background: #ffffff;
+            color: #1a2f40;
+            font-weight: 500;
+        }
+        input[type="number"]:focus {
+            border-color: #1f7a9e;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(31, 122, 158, 0.15);
+        }
+        .gene-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            align-items: flex-start;
+            background: #f2f8fe;
+            padding: 18px 22px;
+            border-radius: 20px;
+            border: 1px solid #d9e6f2;
+        }
+        .gene-filter .filter-item {
+            flex: 2 1 320px;
+        }
+        .gene-filter .filter-item label {
+            margin-bottom: 6px;
+            color: #19415e;
+        }
+        .gene-filter .filter-item textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #cbdae7;
+            border-radius: 14px;
+            background: white;
+            font-size: 0.95rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+            color: #0b2b3f;
+        }
+        .gene-filter .filter-item textarea:focus {
+            border-color: #1f7a9e;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(31, 122, 158, 0.15);
+        }
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+            padding-top: 6px;
+        }
+        .checkbox-item label {
+            margin-bottom: 0;
+            font-weight: 500;
+            color: #1f3b58;
+            font-size: 0.95rem;
+        }
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #1f7a9e;
+            cursor: pointer;
+        }
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-top: 12px;
+        }
+        button {
+            background: #1f7a9e;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 8px 16px -6px rgba(31, 122, 158, 0.3);
+            border: 1px solid #1a6a8a;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:hover {
+            background: #14607e;
+            transform: translateY(-1px);
+        }
+        button:disabled {
+            background: #a8c4d4;
+            border-color: #a8c4d4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        button.secondary {
+            background: #e6eff6;
+            color: #15445c;
+            border: 1px solid #b8d0e0;
+            box-shadow: none;
+        }
+        button.secondary:hover {
+            background: #d3e4f0;
+        }
+        .progress-area {
+            margin-top: 20px;
+            background: #f0f6fc;
+            border-radius: 18px;
+            padding: 16px 20px;
+            border: 1px solid #cde0ed;
+            display: none;
+        }
+        .progress-area.active {
+            display: block;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #0c334d;
+            font-weight: 500;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: #d9e6f2;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #1f7a9e, #3aa5c9);
+            border-radius: 20px;
+            transition: width 0.15s ease;
+        }
+        .output-area {
+            margin-top: 24px;
+            background: #f0f6fc;
+            border-radius: 18px;
+            padding: 18px 20px;
+            border: 1px solid #cde0ed;
+        }
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .output-header span {
+            font-weight: 600;
+            color: #0c334d;
+            font-size: 0.95rem;
+        }
+        #summaryOutput {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid #b8d0e0;
+            background: #ffffff;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #0b2b3f;
+            min-height: 80px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            resize: vertical;
+        }
+        .error-message {
+            color: #b13e3e;
+            background: #fee9e9;
+            padding: 10px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            margin-top: 12px;
+            border-left: 4px solid #b13e3e;
+        }
+        .note {
+            font-size: 0.8rem;
+            color: #6f8fa8;
+            margin-top: 8px;
+            font-style: italic;
+        }
+        .download-row {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .download-row button {
+            padding: 10px 24px;
+            font-size: 0.95rem;
+        }
+        .file-info {
+            font-size: 0.85rem;
+            color: #2f5b77;
+        }
+        .gene-file-row {
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🧬 启动子提取器</h1>
+    <div class="subhead">从基因组 FASTA 和 GFF3 / GTF 中提取启动子序列 · 支持多行基因输入或基因列表文件 · 先校验基因是否存在</div>
+
+    <div class="form-grid">
+        <div class="file-row">
+            <div class="file-box">
+                <label>📄 基因组 FASTA <i>(.fa/.fasta/.fna)</i></label>
+                <input type="file" id="fastaFile" accept=".fa,.fasta,.fna,.txt">
+            </div>
+            <div class="file-box">
+                <label>📑 注释文件 GFF3 / GTF <i>(.gff3/.gtf/.gff)</i></label>
+                <input type="file" id="gffFile" accept=".gff3,.gtf,.gff,.txt">
+            </div>
+            <div class="file-box" style="flex: 0 1 160px;">
+                <label>📏 启动子长度 (bp)</label>
+                <input type="number" id="promoterLen" value="2000" min="1" max="100000" step="1">
+            </div>
+        </div>
+
+        <div class="gene-filter">
+            <div class="filter-item">
+                <label>🔍 基因筛选（每行一个基因ID，或逗号/空格分隔；留空提取全部）</label>
+                <textarea id="geneFilter" placeholder="AT1G01010&#10;GhN244A01G001000&#10;gene1,gene2"></textarea>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="strictMatch" checked>
+                <label>精确匹配基因ID</label>
+            </div>
+        </div>
+
+        <div class="gene-file-row">
+            <label>📋 或上传基因列表文件 <i>(每行一个基因ID，兼容逗号分隔)</i></label>
+            <input type="file" id="geneListFile" accept=".txt,.list,.csv,.tsv">
+        </div>
+
+        <div class="action-buttons">
+            <button id="extractBtn">▶ 提取启动子序列</button>
+            <button id="clearBtn" class="secondary">✕ 清空</button>
+        </div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="progress-area" id="progressArea">
+        <div class="progress-header">
+            <span id="progressLabel">准备中...</span>
+            <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <!-- 输出区域 -->
+    <div class="output-area">
+        <div class="output-header">
+            <span>📋 提取摘要</span>
+            <span id="statsDisplay" style="font-weight:400; font-size:0.85rem; color:#386a8a;"></span>
+        </div>
+        <textarea id="summaryOutput" readonly placeholder="提取统计信息将显示在这里..."></textarea>
+        <div id="errorMsg" class="error-message" style="display: none;"></div>
+        <div class="download-row">
+            <button id="downloadBtn" disabled>⬇ 下载 FA 文件</button>
+            <span class="file-info" id="fileInfo"></span>
+        </div>
+        <div class="note">⚠️ 启动子定义为基因起始位点上游区域 (基于基因链方向)。负链基因取起始密码子上游 (即坐标较大一侧) 并输出 5'→3' 方向序列。</div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const fastaInput = document.getElementById('fastaFile');
+        const gffInput = document.getElementById('gffFile');
+        const promoterLenInput = document.getElementById('promoterLen');
+        const geneFilterInput = document.getElementById('geneFilter');
+        const geneListFileInput = document.getElementById('geneListFile');
+        const strictMatchCheck = document.getElementById('strictMatch');
+        const extractBtn = document.getElementById('extractBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const summaryOutput = document.getElementById('summaryOutput');
+        const errorMsgDiv = document.getElementById('errorMsg');
+        const statsDisplay = document.getElementById('statsDisplay');
+        const progressArea = document.getElementById('progressArea');
+        const progressLabel = document.getElementById('progressLabel');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressFill = document.getElementById('progressFill');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const fileInfo = document.getElementById('fileInfo');
+
+        let currentBlob = null;
+        let currentFileName = 'promoters.fa';
+
+        // ---------- 进度条 ----------
+        function showProgress(label, percent) {
+            progressArea.classList.add('active');
+            progressLabel.textContent = label;
+            progressPercent.textContent = `${Math.round(percent)}%`;
+            progressFill.style.width = `${Math.min(100, percent)}%`;
+        }
+        function hideProgress() {
+            progressArea.classList.remove('active');
+        }
+
+        // ---------- 读取文件文本 ----------
+        async function readFileText(file) {
+            try {
+                if (file.stream) {
+                    const reader = file.stream().getReader();
+                    const chunks = [];
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        chunks.push(value);
+                    }
+                    return await new Blob(chunks).text();
+                }
+                return await file.text();
+            } catch (e) {
+                throw new Error(`读取文件 "${file.name}" 失败: ${e.message}`);
+            }
+        }
+
+        // ---------- 解析用户输入的基因列表 ----------
+        // 合并 textarea 多行输入 + 上传的列表文件；每行一个ID，也兼容逗号/空格/制表符分隔
+        async function parseUserGeneList() {
+            const ids = new Set();
+
+            // 1. 来自 textarea
+            const textVal = geneFilterInput.value || '';
+            const textTerms = textVal.split(/[\r\n,;\s]+/).map(t => t.trim()).filter(t => t !== '');
+            textTerms.forEach(t => ids.add(t));
+
+            // 2. 来自列表文件
+            const listFile = geneListFileInput.files[0];
+            if (listFile) {
+                const content = await readFileText(listFile);
+                const fileTerms = content.split(/[\r\n,;\s]+/).map(t => t.trim()).filter(t => t !== '');
+                fileTerms.forEach(t => ids.add(t));
+            }
+
+            return ids; // Set<string>
+        }
+
+        // ---------- 解析 GFF3/GTF 基因 ----------
+        function parseGffGenes(text) {
+            const lines = text.split(/\r?\n/);
+            const genes = [];
+            const seen = new Set();
+
+            for (let line of lines) {
+                line = line.trim();
+                if (line === '' || line.startsWith('#')) continue;
+                const fields = line.split('\t');
+                if (fields.length < 9) continue;
+
+                const type = fields[2].toLowerCase();
+                if (type !== 'gene') continue;
+
+                const start = parseInt(fields[3], 10);
+                const end = parseInt(fields[4], 10);
+                if (isNaN(start) || isNaN(end)) continue;
+
+                const strand = fields[6];
+                if (strand !== '+' && strand !== '-') continue;
+
+                const seqid = fields[0];
+                const attrStr = fields[8];
+                let geneId = null;
+
+                const gtfGeneIdMatch = attrStr.match(/gene_id\s+"([^"]+)"/);
+                const gff3Match = attrStr.match(/ID=([^;]+)/);
+                const gtfGeneNameMatch = attrStr.match(/gene_name\s+"([^"]+)"/);
+                const gff3NameMatch = attrStr.match(/Name=([^;]+)/);
+
+                if (gtfGeneIdMatch) {
+                    geneId = gtfGeneIdMatch[1].trim();
+                } else if (gff3Match) {
+                    let idVal = gff3Match[1].trim();
+                    if (idVal.startsWith('gene:')) idVal = idVal.substring(5);
+                    geneId = idVal;
+                } else if (gff3NameMatch) {
+                    geneId = gff3NameMatch[1].trim();
+                } else if (gtfGeneNameMatch) {
+                    geneId = gtfGeneNameMatch[1].trim();
+                }
+
+                if (!geneId) {
+                    const anyIdMatch = attrStr.match(/(?:ID|gene_id|Name|gene)\s*[=:]\s*"?([^";]+)"?/i);
+                    if (anyIdMatch) geneId = anyIdMatch[1].trim();
+                }
+                if (!geneId) geneId = `${seqid}:${start}-${end}`;
+
+                const key = `${seqid}|${start}|${end}|${strand}|${geneId}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+
+                genes.push({ seqid, start, end, strand, geneId });
+            }
+
+            if (genes.length === 0) {
+                throw new Error('未从注释文件中找到任何基因特征 (type=gene)。');
+            }
+            return genes;
+        }
+
+        // ---------- 基因匹配 ----------
+        // 返回 { matchedGenes: [...], notFoundIds: [...] }
+        function matchGenes(genes, userIds, strictMatch) {
+            if (userIds.size === 0) {
+                // 未提供筛选 -> 全部基因
+                return { matchedGenes: genes, notFoundIds: [] };
+            }
+
+            const geneById = new Map();
+            for (const g of genes) {
+                if (!geneById.has(g.geneId)) geneById.set(g.geneId, g);
+            }
+
+            const matchedGenes = [];
+            const matchedIds = new Set();
+            const notFoundIds = [];
+
+            if (strictMatch) {
+                for (const uid of userIds) {
+                    if (geneById.has(uid)) {
+                        if (!matchedIds.has(uid)) {
+                            matchedGenes.push(geneById.get(uid));
+                            matchedIds.add(uid);
+                        }
+                    } else {
+                        notFoundIds.push(uid);
+                    }
+                }
+            } else {
+                // 子串匹配：对每个用户输入的词，在 GFF 全部基因ID中查找包含该词的基因
+                for (const uid of userIds) {
+                    const lower = uid.toLowerCase();
+                    let anyMatch = false;
+                    for (const g of genes) {
+                        if (g.geneId.toLowerCase().includes(lower)) {
+                            if (!matchedIds.has(g.geneId)) {
+                                matchedGenes.push(g);
+                                matchedIds.add(g.geneId);
+                            }
+                            anyMatch = true;
+                        }
+                    }
+                    if (!anyMatch) notFoundIds.push(uid);
+                }
+            }
+
+            return { matchedGenes, notFoundIds };
+        }
+
+        // ---------- 计算需要保留的坐标范围（仅基于匹配到的基因） ----------
+        function computeNeededRanges(matchedGenes, promoterLength) {
+            const ranges = new Map();
+            for (const g of matchedGenes) {
+                let pStart, pEnd;
+                if (g.strand === '+') {
+                    pStart = Math.max(1, g.start - promoterLength);
+                    pEnd = g.start - 1;
+                } else {
+                    pStart = g.end + 1;
+                    pEnd = g.end + promoterLength;
+                }
+                if (pStart > pEnd) continue;
+
+                if (!ranges.has(g.seqid)) {
+                    ranges.set(g.seqid, { minStart: pStart, maxEnd: pEnd });
+                } else {
+                    const r = ranges.get(g.seqid);
+                    r.minStart = Math.min(r.minStart, pStart);
+                    r.maxEnd = Math.max(r.maxEnd, pEnd);
+                }
+            }
+            return ranges;
+        }
+
+        // ---------- 流式解析 FASTA（只保留目标区间，带进度） ----------
+        async function parseFastaRanges(file, neededRanges, onProgress) {
+            const totalSize = file.size;
+            let bytesRead = 0;
+
+            const reader = file.stream().getReader();
+            const decoder = new TextDecoder('utf-8');
+            const sequences = new Map();
+            let currentId = null;
+            let currentPos = 0;
+            let currentChunks = [];
+            let buffer = '';
+
+            const flushCurrent = () => {
+                if (currentId && neededRanges.has(currentId) && currentChunks.length > 0) {
+                    sequences.set(currentId, currentChunks.join('').toUpperCase());
+                }
+                currentChunks = [];
+                currentPos = 0;
+            };
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                bytesRead += value.byteLength;
+                if (onProgress) onProgress(bytesRead, totalSize);
+
+                buffer += decoder.decode(value, { stream: true });
+
+                let nlIdx;
+                while ((nlIdx = buffer.indexOf('\n')) !== -1) {
+                    let line = buffer.slice(0, nlIdx).trim();
+                    buffer = buffer.slice(nlIdx + 1);
+                    if (line === '') continue;
+
+                    if (line.startsWith('>')) {
+                        flushCurrent();
+                        const header = line.substring(1).trim();
+                        currentId = header.split(/\s+/)[0];
+                    } else {
+                        if (!currentId || !neededRanges.has(currentId)) continue;
+                        const range = neededRanges.get(currentId);
+                        const lineLen = line.length;
+                        const lineStartPos = currentPos + 1;
+                        const lineEndPos = currentPos + lineLen;
+
+                        if (lineEndPos >= range.minStart && lineStartPos <= range.maxEnd) {
+                            const keepStart = Math.max(0, range.minStart - lineStartPos);
+                            const keepEnd = Math.min(lineLen, range.maxEnd - lineStartPos + 1);
+                            if (keepStart < keepEnd) {
+                                currentChunks.push(line.slice(keepStart, keepEnd).replace(/\s/g, ''));
+                            }
+                        }
+                        currentPos += lineLen;
+                    }
+                }
+            }
+
+            if (buffer.trim() !== '') {
+                const line = buffer.trim();
+                if (line.startsWith('>')) {
+                    flushCurrent();
+                    const header = line.substring(1).trim();
+                    currentId = header.split(/\s+/)[0];
+                } else if (currentId && neededRanges.has(currentId)) {
+                    const range = neededRanges.get(currentId);
+                    const lineLen = line.length;
+                    const lineStartPos = currentPos + 1;
+                    const lineEndPos = currentPos + lineLen;
+                    if (lineEndPos >= range.minStart && lineStartPos <= range.maxEnd) {
+                        const keepStart = Math.max(0, range.minStart - lineStartPos);
+                        const keepEnd = Math.min(lineLen, range.maxEnd - lineStartPos + 1);
+                        if (keepStart < keepEnd) {
+                            currentChunks.push(line.slice(keepStart, keepEnd).replace(/\s/g, ''));
+                        }
+                    }
+                }
+            }
+            flushCurrent();
+
+            if (sequences.size === 0) {
+                throw new Error('FASTA 中未找到匹配基因涉及的序列');
+            }
+            return sequences;
+        }
+
+        // ---------- 提取启动子 ----------
+        function extractPromoters(trimmedSeqs, neededRanges, matchedGenes, promoterLength) {
+            const results = [];
+            const warnings = [];
+
+            for (let gene of matchedGenes) {
+                const { seqid, start, end, strand, geneId } = gene;
+                const trimmedSeq = trimmedSeqs.get(seqid);
+                if (!trimmedSeq) {
+                    warnings.push(`⚠️ 序列 "${seqid}" 未找到，跳过基因 ${geneId}`);
+                    continue;
+                }
+                const range = neededRanges.get(seqid);
+                if (!range) {
+                    warnings.push(`⚠️ 序列 "${seqid}" 无有效区间，跳过基因 ${geneId}`);
+                    continue;
+                }
+                const offset = range.minStart - 1;
+
+                let promoterStart_1based, promoterEnd_1based;
+                if (strand === '+') {
+                    promoterStart_1based = Math.max(1, start - promoterLength);
+                    promoterEnd_1based = start - 1;
+                } else {
+                    promoterStart_1based = end + 1;
+                    promoterEnd_1based = end + promoterLength;
+                }
+
+                if (promoterStart_1based > promoterEnd_1based) {
+                    warnings.push(`⚠️ 基因 ${geneId} 启动子区域无效`);
+                    continue;
+                }
+
+                let localStart = promoterStart_1based - 1 - offset;
+                let localEnd = promoterEnd_1based - offset;
+                if (localStart < 0) localStart = 0;
+                if (localEnd > trimmedSeq.length) localEnd = trimmedSeq.length;
+                if (localStart >= localEnd) {
+                    warnings.push(`⚠️ 基因 ${geneId} 启动子区域超出范围`);
+                    continue;
+                }
+
+                let seq = trimmedSeq.substring(localStart, localEnd);
+                if (strand === '-') seq = reverseComplement(seq);
+                if (seq.length === 0) {
+                    warnings.push(`⚠️ 基因 ${geneId} 提取到空序列`);
+                    continue;
+                }
+
+                results.push({
+                    geneId,
+                    seqId: seqid,
+                    start: promoterStart_1based,
+                    end: promoterEnd_1based,
+                    strand,
+                    sequence: seq
+                });
+            }
+
+            return { results, warnings };
+        }
+
+        function reverseComplement(seq) {
+            const complement = { 'A': 'T', 'C': 'G', 'G': 'C', 'T': 'A', 'N': 'N',
+                                 'a': 'T', 'c': 'G', 'g': 'C', 't': 'A', 'n': 'N',
+                                 'R': 'Y', 'Y': 'R', 'S': 'S', 'W': 'W', 'K': 'M', 'M': 'K',
+                                 'B': 'V', 'V': 'B', 'D': 'H', 'H': 'D' };
+            let rev = '';
+            for (let i = seq.length - 1; i >= 0; i--) {
+                const base = seq[i];
+                rev += complement[base] || base;
+            }
+            return rev;
+        }
+
+        // ---------- 错误显示 ----------
+        function showError(message) {
+            errorMsgDiv.textContent = message;
+            errorMsgDiv.style.display = 'block';
+        }
+        function clearError() {
+            errorMsgDiv.style.display = 'none';
+            errorMsgDiv.textContent = '';
+        }
+
+        // ---------- 主流程 ----------
+        async function extract() {
+            clearError();
+            summaryOutput.value = '';
+            statsDisplay.textContent = '';
+            downloadBtn.disabled = true;
+            fileInfo.textContent = '';
+            currentBlob = null;
+
+            const fastaFile = fastaInput.files[0];
+            const gffFile = gffInput.files[0];
+            const promoterLen = parseInt(promoterLenInput.value, 10);
+            const strict = strictMatchCheck.checked;
+
+            if (!fastaFile) { showError('请选择基因组 FASTA 文件'); return; }
+            if (!gffFile) { showError('请选择 GFF3/GTF 注释文件'); return; }
+            if (isNaN(promoterLen) || promoterLen <= 0) { showError('启动子长度必须是正整数'); return; }
+
+            extractBtn.disabled = true;
+            showProgress('读取用户基因列表...', 0);
+
+            try {
+                // 1. 解析用户输入的基因列表（多行 + 文件）
+                const userIds = await parseUserGeneList();
+                showProgress('解析 GFF 注释...', 5);
+
+                // 2. 解析 GFF
+                const gffText = await readFileText(gffFile);
+                const allGenes = parseGffGenes(gffText);
+
+                // 3. 校验基因是否在 GFF 中存在
+                showProgress('校验基因ID...', 8);
+                const { matchedGenes, notFoundIds } = matchGenes(allGenes, userIds, strict);
+
+                // 构建未找到基因的摘要信息
+                const notFoundMessages = notFoundIds.map(id => `未找到基因: ${id}`);
+
+                if (matchedGenes.length === 0) {
+                    hideProgress();
+                    const lines = [
+                        '❌ 没有找到任何匹配的基因。',
+                        `用户输入基因数: ${userIds.size}`,
+                        `GFF 中基因总数: ${allGenes.length}`,
+                        ''
+                    ];
+                    if (notFoundMessages.length > 0) {
+                        lines.push('--- 未找到的基因 ---', ...notFoundMessages);
+                    } else {
+                        lines.push('可能原因: 基因ID不匹配，或筛选模式（精确/子串）设置不当。');
+                    }
+                    summaryOutput.value = lines.join('\n');
+                    showError('没有找到匹配的基因，请查看摘要信息');
+                    extractBtn.disabled = false;
+                    return;
+                }
+
+                // 4. 只基于匹配到的基因计算需要的 FASTA 区间
+                showProgress('计算目标区间...', 12);
+                const neededRanges = computeNeededRanges(matchedGenes, promoterLen);
+
+                // 5. 流式读取 FASTA（只保留匹配基因涉及的区间）
+                showProgress('流式扫描 FASTA...', 15);
+                const trimmedSeqs = await parseFastaRanges(fastaFile, neededRanges, (read, total) => {
+                    const pct = total > 0 ? Math.min(90, 15 + (read / total) * 75) : 50;
+                    showProgress(`流式扫描 FASTA... (${(read / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)`, pct);
+                });
+
+                // 6. 提取启动子
+                showProgress('提取启动子序列...', 92);
+                const { results, warnings } = extractPromoters(
+                    trimmedSeqs, neededRanges, matchedGenes, promoterLen
+                );
+
+                if (results.length === 0) {
+                    hideProgress();
+                    const lines = [
+                        '❌ 匹配到基因但未提取到启动子序列。',
+                        '',
+                        ...warnings.slice(0, 30)
+                    ];
+                    summaryOutput.value = lines.join('\n');
+                    showError('未提取到启动子序列');
+                    extractBtn.disabled = false;
+                    return;
+                }
+
+                // 7. 生成 FASTA Blob
+                showProgress('生成 FASTA 文件...', 96);
+                const fastaLines = [];
+                let totalBases = 0;
+                for (let res of results) {
+                    fastaLines.push(`>${res.geneId} (${res.seqId}:${res.start}-${res.end} ${res.strand})`);
+                    const seq = res.sequence;
+                    totalBases += seq.length;
+                    for (let i = 0; i < seq.length; i += 60) {
+                        fastaLines.push(seq.slice(i, i + 60));
+                    }
+                }
+                const fastaText = fastaLines.join('\n');
+                currentBlob = new Blob([fastaText], { type: 'text/plain;charset=utf-8' });
+                currentFileName = `promoters_${promoterLen}bp_${results.length}genes.fa`;
+
+                // 8. 摘要信息
+                const summaryLines = [
+                    `✅ 提取成功`,
+                    `GFF 中基因总数: ${allGenes.length}`,
+                    `用户输入基因数: ${userIds.size}`,
+                    `GFF 中匹配到的基因数: ${matchedGenes.length}`,
+                    `未找到的基因数: ${notFoundIds.length}`,
+                    `成功提取启动子数: ${results.length}`,
+                    `启动子长度: ${promoterLen} bp`,
+                    `输出碱基总数: ${totalBases.toLocaleString()}`,
+                    `输出文件大小: ${(currentBlob.size / 1024).toFixed(1)} KB`,
+                    `警告数量: ${warnings.length}`,
+                    ''
+                ];
+
+                if (notFoundMessages.length > 0) {
+                    summaryLines.push('--- 未找到的基因 ---', ...notFoundMessages.slice(0, 100));
+                    if (notFoundMessages.length > 100) {
+                        summaryLines.push(`... 还有 ${notFoundMessages.length - 100} 个未找到基因`);
+                    }
+                    summaryLines.push('');
+                }
+                if (warnings.length > 0) {
+                    summaryLines.push('--- 警告信息 ---', ...warnings.slice(0, 50));
+                    if (warnings.length > 50) {
+                        summaryLines.push(`... 还有 ${warnings.length - 50} 条警告`);
+                    }
+                }
+
+                summaryOutput.value = summaryLines.join('\n');
+                statsDisplay.textContent = `✅ ${results.length} 个启动子` +
+                    (notFoundIds.length > 0 ? ` · ⚠️ ${notFoundIds.length} 个未找到` : '');
+                fileInfo.textContent = `${currentFileName} · ${(currentBlob.size / 1024).toFixed(1)} KB`;
+                downloadBtn.disabled = false;
+
+                showProgress('完成', 100);
+                setTimeout(hideProgress, 800);
+
+            } catch (err) {
+                console.error(err);
+                hideProgress();
+                showError('处理出错: ' + err.message);
+            } finally {
+                extractBtn.disabled = false;
+            }
+        }
+
+        // ---------- 下载 ----------
+        function downloadFasta() {
+            if (!currentBlob) return;
+            const url = URL.createObjectURL(currentBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = currentFileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // ---------- 清空 ----------
+        function clearOutput() {
+            summaryOutput.value = '';
+            statsDisplay.textContent = '';
+            fileInfo.textContent = '';
+            downloadBtn.disabled = true;
+            currentBlob = null;
+            clearError();
+            hideProgress();
+        }
+
+        extractBtn.addEventListener('click', extract);
+        clearBtn.addEventListener('click', clearOutput);
+        downloadBtn.addEventListener('click', downloadFasta);
+
+        clearOutput();
+    })();
+</script>
+</body>
+</html>
